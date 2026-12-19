@@ -31,7 +31,11 @@ impl<const N: usize> Serialize for CString<N> {
     where
         S: Serializer,
     {
-        let bytes: [_; N] = self.data.n_bytes();
+        let mut end = self.data.len().min(N);
+        while !self.data.is_char_boundary(end) {
+            end -= 1;
+        }
+        let bytes: [_; N] = self.data[..end].n_bytes();
         serializer.serialize_bytes(&bytes)
     }
 }
@@ -58,7 +62,9 @@ impl<'de, const N: usize> Deserialize<'de> for CString<N> {
                         None => Err(Error::custom("not a valid c-string"))?,
                     }
                 }
-                Ok(CString { data: bytes.null_terminated_string() })
+                Ok(CString {
+                    data: bytes.null_terminated_string(),
+                })
             }
         }
         deserializer.deserialize_tuple(N, V)
@@ -66,6 +72,8 @@ impl<'de, const N: usize> Deserialize<'de> for CString<N> {
 }
 impl<const N: usize> CString<N> {
     pub fn new(data: &str) -> CString<N> {
-        Self { data: data.to_string() }
+        Self {
+            data: data.to_string(),
+        }
     }
 }

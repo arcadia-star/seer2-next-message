@@ -31,9 +31,8 @@ impl<const N: usize> Serialize for Hex<N> {
         S: Serializer,
     {
         let mut bytes = [0u8; N];
-        for i in 0..self.data.len().min(N) {
-            bytes[i] = self.data[i];
-        }
+        let len = self.data.len().min(N);
+        bytes[..len].copy_from_slice(&self.data[..len]);
         serializer.serialize_bytes(&bytes)
     }
 }
@@ -60,7 +59,9 @@ impl<'de, const N: usize> Deserialize<'de> for Hex<N> {
                         None => Err(Error::custom("not valid"))?,
                     }
                 }
-                Ok(Hex { data: Bytes::copy_from_slice(&bytes) })
+                Ok(Hex {
+                    data: Bytes::copy_from_slice(&bytes),
+                })
             }
         }
         deserializer.deserialize_tuple(N, V)
@@ -71,6 +72,8 @@ impl<const N: usize> Hex<N> {
         Self { data }
     }
     pub fn new_copy(data: &[u8]) -> Hex<N> {
-        Self { data: Bytes::copy_from_slice(data) }
+        Self {
+            data: Bytes::copy_from_slice(data),
+        }
     }
 }

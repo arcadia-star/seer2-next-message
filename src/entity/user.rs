@@ -117,6 +117,10 @@ cmd_object! {
         limit_id: i32,
         count: i32,
     }
+    struct UserDayLimitRangeEntry {
+        limit_id: u32,
+        count: u32,
+    }
     struct UserRankInfo {
         uid: i32,
         _a: u32,
@@ -138,21 +142,21 @@ cmd_object! {
         time: Vec<UserTimeRange>,
     }
     struct UserMailInfo {
-        mail_id: i32,
-        raw_send_time: i32,
-        has_read: i32,
-        r#type: i32,
-        attachment_symble: i32,
-        sender_id: i32,
+        mail_id: u32,
+        raw_send_time: u32,
+        has_read: u32,
+        r#type: u32,
+        attachment_symble: u32,
+        sender_id: u32,
         sender_name: UTFString,
         mail_title: UTFString,
     }
     struct UserMailAttachmentInfo {
-        item_id: i32,
-        count: i32,
-        flag: i32,
-        _a: i32,
-        _b: i32,
+        item_id: u32,
+        count: u32,
+        flag: u32,
+        _a: u32,
+        _b: u32,
     }
     struct UserHomeHonorSptInfo {
         id: u32,
@@ -164,6 +168,23 @@ cmd_object! {
         pve_fifty: u8,
         pve_last_normal: u8,
         pve_last_fifty: u8,
+    }
+    struct DoorMatchPetDetail {
+        monster_id: u32,
+        level: u32,
+        catch_time: u32,
+    }
+    struct DoorMatchUserInfo {
+        uid: u32,
+        trainer_integral: u32,
+        pets_detail: Vec<DoorMatchPetDetail>,
+        user_id: u32,
+        sex: u8,
+        nick: CString<16>,
+        color: u32,
+        trainer_score: u32,
+        equips: Vec<u32>,
+        pet_monster_ids: Vec<u32>,
     }
 }
 
@@ -342,6 +363,14 @@ cmd_object! {
             data: UserDayLimitInfo,
         }
     }
+    UserDayLimitRange {
+        Client {
+            limit_ids: Vec<u32>,
+        }
+        Server {
+            entries: Vec<UserDayLimitRangeEntry>,
+        }
+    }
     UserDayExpTime {
         Client {}
         Server {
@@ -400,7 +429,7 @@ cmd_object! {
     }
     UserMailList {
         Client {
-            uid: i32,
+            uid: u32,
         }
         Server {
             mails: Vec<UserMailInfo>,
@@ -408,20 +437,26 @@ cmd_object! {
     }
     UserMailDetails {
         Client {
-            uid: i32,
-            mail_id: i32,
+            uid: u32,
+            mail_id: u32,
         }
         Server {
-            mail_id: i32,
-            raw_send_time: i32,
-            r#type: i32,
-            attachment_symble: i32,
-            sender_id: i32,
+            mail_id: u32,
+            raw_send_time: u32,
+            r#type: u32,
+            attachment_symble: u32,
+            sender_id: u32,
             sender_name: UTFString,
             mail_title: UTFString,
             content: UTFString,
             attachments: Vec<UserMailAttachmentInfo>,
-            has_read: i32,
+            has_read: u32,
+        }
+    }
+    UserMailDelete {
+        Client {
+            uid: u32,
+            mail_ids: Vec<u32>,
         }
     }
     UserMailAward {
@@ -445,6 +480,12 @@ cmd_object! {
             receiver: u32,
             pipe: u8,
             msg: UTFString,
+        }
+    }
+    UserKingBattleLineup {
+        Server {
+            monster_ids: Vec<u32>,
+            capacity: u32,
         }
     }
     UserHomeHonor {
@@ -521,5 +562,18 @@ cmd_object! {
         Server {
             //todo data: Vec<>,
         }
+    }
+    DoorFightMatchCancel {
+        Client {}
+        Server {}
+    }
+    DoorFightMatchEnd {
+        Server {
+            users: Vec<DoorMatchUserInfo>,
+        }
+    }
+    CustomReloadConfig {
+        Client {}
+        Server {}
     }
 }

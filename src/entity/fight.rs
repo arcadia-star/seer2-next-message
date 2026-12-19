@@ -96,6 +96,31 @@ cmd_object! {
         item: u32,
         count: u32,
     }
+    struct FightExtraHpEntry {
+        uid: i32,
+        pid: i32,
+        change_hp: i32,
+        hp: i32,
+        hp_max: i32,
+        kind: u8,
+        source_buff_id: i32,
+        label: UTFString,
+    }
+    struct FightPetStateSync {
+        uid: i32,
+        pid: i32,
+        position: u8,
+        hp: i32,
+        hp_max: i32,
+        anger: i16,
+        alive: u8,
+        atk: u8,
+        def: u8,
+        spk: u8,
+        spf: u8,
+        spd: u8,
+        buffs: Vec<FightBuffInfo>,
+    }
 }
 
 cmd_object! {
@@ -349,6 +374,70 @@ cmd_object! {
     FightPvpAccpetNotify {
         Client {}
         Server {}
+    }
+    FightRingInfo {
+        Client {}
+        Server {
+            ringer_id: u32,
+            atk_id: u32,
+            win_counter: u32,
+            countdown: u32,
+        }
+    }
+    NoticePvpCope {
+        Server {
+            inviter_uid: u32,
+            typ: u32,
+            mode: u32,
+        }
+    }
+    CancelNotice {
+        Server {
+            uid: u32,
+        }
+    }
+    SystemPetFight {
+        Client {
+            gate: u32,
+            pets: Vec<u32>,
+        }
+        Server {}
+    }
+    CliFightMonSelectMon {
+        Client {
+            mode: u32,
+            pets: Vec<u32>,
+        }
+        Server {}
+    }
+    PetDoorFight {
+        Client {}
+        Server {}
+    }
+    PetDoorOut {
+        Client {}
+        Server {}
+    }
+    CustomFightMonsters {
+        Client {
+            monsters: Vec<i32>,
+        }
+        Server {}
+    }
+    FightExtraHpNotify {
+        Server {
+            phase: u8,
+            notify_index: i32,
+            entries: Vec<FightExtraHpEntry>,
+        }
+    }
+    FightStateSyncNotify {
+        Server {
+            reason: u8,
+            round: u8,
+            weather: u8,
+            pets: Vec<FightPetStateSync>,
+        }
     }
 
 }

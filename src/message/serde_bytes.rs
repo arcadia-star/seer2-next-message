@@ -11,7 +11,11 @@ pub struct SerdeError(pub String);
 macro_rules! ensure_len {
     ($self:ident, $len:expr) => {
         if $self.bytes.remaining() < $len {
-            return Err(SerdeError(format!("no more remaining data, len:{}", $len)));
+            return Err(SerdeError(format!(
+                "expected {} more bytes, only {} available",
+                $len,
+                $self.bytes.remaining()
+            )));
         }
     };
 }
@@ -58,11 +62,11 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     // Serializer struct.
     type SerializeSeq = Self;
     type SerializeTuple = Self;
-    type SerializeTupleStruct = Self;
-    type SerializeTupleVariant = Self;
-    type SerializeMap = Self;
+    type SerializeTupleStruct = ser::Impossible<(), SerdeError>;
+    type SerializeTupleVariant = ser::Impossible<(), SerdeError>;
+    type SerializeMap = ser::Impossible<(), SerdeError>;
     type SerializeStruct = Self;
-    type SerializeStructVariant = Self;
+    type SerializeStructVariant = ser::Impossible<(), SerdeError>;
     fn serialize_bool(self, v: bool) -> Result<Self::Ok, Self::Error> {
         self.serialize_i8(if v { 1 } else { 0 })
     }
@@ -123,7 +127,9 @@ impl<'a> ser::Serializer for &'a mut Serializer {
 
     fn serialize_str(self, v: &str) -> Result<Self::Ok, Self::Error> {
         let bytes = v.as_bytes();
-        self.serialize_u32(bytes.len() as u32)?;
+        let len = u32::try_from(bytes.len())
+            .map_err(|_| SerdeError("string length exceeds u32".into()))?;
+        self.serialize_u32(len)?;
         self.serialize_bytes(bytes)
     }
 
@@ -145,11 +151,15 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     }
 
     fn serialize_unit(self) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_unit is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_unit_struct(self, _: &'static str) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_unit_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_unit_variant(
@@ -158,7 +168,9 @@ impl<'a> ser::Serializer for &'a mut Serializer {
         _: u32,
         _: &'static str,
     ) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_unit_variant is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_newtype_struct<T: ?Sized>(
@@ -169,7 +181,9 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     where
         T: Serialize,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_newtype_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_newtype_variant<T: ?Sized>(
@@ -182,21 +196,21 @@ impl<'a> ser::Serializer for &'a mut Serializer {
     where
         T: Serialize,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_newtype_variant is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, Self::Error> {
-        match len {
-            None => {}
-            Some(v) => {
-                self.serialize_u32(v as u32)?;
-            }
-        }
+        let len = len.ok_or_else(|| SerdeError("sequence length is required".into()))?;
+        let len =
+            u32::try_from(len).map_err(|_| SerdeError("sequence length exceeds u32".into()))?;
+        self.serialize_u32(len)?;
         Ok(self)
     }
 
     fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, Self::Error> {
-        self.serialize_seq(None)
+        Ok(self)
     }
 
     fn serialize_tuple_struct(
@@ -204,7 +218,9 @@ impl<'a> ser::Serializer for &'a mut Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleStruct, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_tuple_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_tuple_variant(
@@ -214,11 +230,15 @@ impl<'a> ser::Serializer for &'a mut Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleVariant, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_tuple_variant is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_map is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn serialize_struct(
@@ -226,7 +246,7 @@ impl<'a> ser::Serializer for &'a mut Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStruct, Self::Error> {
-        self.serialize_seq(None)
+        Ok(self)
     }
 
     fn serialize_struct_variant(
@@ -236,7 +256,9 @@ impl<'a> ser::Serializer for &'a mut Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStructVariant, Self::Error> {
-        unimplemented!()
+        Err(SerdeError(
+            "serialize_struct_variant is unsupported by the Seer2 format".into(),
+        ))
     }
 }
 
@@ -272,61 +294,6 @@ impl<'a> ser::SerializeTuple for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeTupleStruct for &'a mut Serializer {
-    type Ok = ();
-    type Error = SerdeError;
-
-    fn serialize_field<T: ?Sized>(&mut self, _: &T) -> Result<(), Self::Error>
-    where
-        T: Serialize,
-    {
-        unimplemented!()
-    }
-
-    fn end(self) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
-    }
-}
-
-impl<'a> ser::SerializeTupleVariant for &'a mut Serializer {
-    type Ok = ();
-    type Error = SerdeError;
-
-    fn serialize_field<T: ?Sized>(&mut self, _: &T) -> Result<(), Self::Error>
-    where
-        T: Serialize,
-    {
-        unimplemented!()
-    }
-
-    fn end(self) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
-    }
-}
-
-impl<'a> ser::SerializeMap for &'a mut Serializer {
-    type Ok = ();
-    type Error = SerdeError;
-
-    fn serialize_key<T: ?Sized>(&mut self, _: &T) -> Result<(), Self::Error>
-    where
-        T: Serialize,
-    {
-        unimplemented!()
-    }
-
-    fn serialize_value<T: ?Sized>(&mut self, _: &T) -> Result<(), Self::Error>
-    where
-        T: Serialize,
-    {
-        unimplemented!()
-    }
-
-    fn end(self) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
-    }
-}
-
 impl<'a> ser::SerializeStruct for &'a mut Serializer {
     type Ok = ();
     type Error = SerdeError;
@@ -343,22 +310,6 @@ impl<'a> ser::SerializeStruct for &'a mut Serializer {
     }
 }
 
-impl<'a> ser::SerializeStructVariant for &'a mut Serializer {
-    type Ok = ();
-    type Error = SerdeError;
-
-    fn serialize_field<T: ?Sized>(&mut self, _: &'static str, _: &T) -> Result<(), Self::Error>
-    where
-        T: Serialize,
-    {
-        unimplemented!()
-    }
-
-    fn end(self) -> Result<Self::Ok, Self::Error> {
-        unimplemented!()
-    }
-}
-
 pub struct Deserializer<'de> {
     bytes: &'de mut Bytes,
 }
@@ -370,7 +321,9 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_any is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_bool<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -461,18 +414,21 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
         visitor.visit_f64(self.bytes.get_f64_le())
     }
 
-    fn deserialize_char<V>(self, _: V) -> Result<V::Value, Self::Error>
+    fn deserialize_char<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        ensure_len!(self, 4);
+        let value = char::from_u32(self.bytes.get_u32_le())
+            .ok_or_else(|| SerdeError("invalid Unicode scalar value".into()))?;
+        visitor.visit_char(value)
     }
 
-    fn deserialize_str<V>(self, _: V) -> Result<V::Value, Self::Error>
+    fn deserialize_str<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        self.deserialize_string(visitor)
     }
 
     fn deserialize_string<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -482,23 +438,29 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
         ensure_len!(self, 4);
         let len = self.bytes.get_u32_le() as usize;
         ensure_len!(self, len);
-        let bytes = self.bytes.copy_to_bytes(len);
-        visitor
-            .visit_string(String::from_utf8(bytes.to_vec()).map_err(|e| SerdeError(e.to_string()))?)
+        let value =
+            String::from_utf8(self.bytes[..len].to_vec()).map_err(|e| SerdeError(e.to_string()))?;
+        self.bytes.advance(len);
+        visitor.visit_string(value)
     }
 
     fn deserialize_bytes<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        visitor.visit_bytes(self.bytes)
+        // Raw byte fields carry no length and can only occupy the rest of a body.
+        let value = visitor.visit_bytes(self.bytes.as_ref())?;
+        self.bytes.clear();
+        Ok(value)
     }
 
-    fn deserialize_byte_buf<V>(self, _: V) -> Result<V::Value, Self::Error>
+    fn deserialize_byte_buf<V>(self, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        let value = visitor.visit_byte_buf(self.bytes.to_vec())?;
+        self.bytes.clear();
+        Ok(value)
     }
 
     fn deserialize_option<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -517,21 +479,27 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_unit is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_unit_struct<V>(self, _: &'static str, _: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_unit_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_newtype_struct<V>(self, _: &'static str, _: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_newtype_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_seq<V>(mut self, visitor: V) -> Result<V::Value, Self::Error>
@@ -565,14 +533,18 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_tuple_struct is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_map<V>(self, _: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_map is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_struct<V>(
@@ -599,21 +571,27 @@ impl<'de, 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_enum is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_identifier<V>(self, _: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_identifier is unsupported by the Seer2 format".into(),
+        ))
     }
 
     fn deserialize_ignored_any<V>(self, _: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        unimplemented!()
+        Err(SerdeError(
+            "deserialize_ignored_any is unsupported by the Seer2 format".into(),
+        ))
     }
 }
 
@@ -633,13 +611,17 @@ impl<'de, 'a> SeqAccess<'de> for SeqSeparate<'a, 'de> {
             None => {}
             Some(len) => {
                 if len == 0 {
-                    self.len = None;
                     return Ok(None);
                 }
                 self.len = Some(len - 1);
             }
         }
-        seed.deserialize(&mut *self.de).map(Some)
+        let remaining = self.de.bytes.len();
+        let value = seed.deserialize(&mut *self.de)?;
+        if self.len.is_some() && self.de.bytes.len() == remaining {
+            return Err(SerdeError("sequence element consumed no bytes".into()));
+        }
+        Ok(Some(value))
     }
 }
 
@@ -755,5 +737,45 @@ mod tests {
         println!("{:?}", bytes);
         let x: Option<i32> = from_bytes(&mut bytes).unwrap();
         println!("{:?}", x);
+    }
+
+    #[test]
+    fn unsupported_types_return_errors() {
+        let map = std::collections::BTreeMap::from([(1u8, 2u8)]);
+        assert!(to_bytes(&map).is_err());
+        assert!(from_bytes::<std::collections::BTreeMap<u8, u8>>(&mut Bytes::new()).is_err());
+    }
+
+    #[test]
+    fn raw_bytes_consume_the_rest_of_the_body() {
+        use serde::de::{self, Visitor};
+        use std::fmt;
+
+        struct Raw(Vec<u8>);
+
+        impl<'de> Deserialize<'de> for Raw {
+            fn deserialize<D: de::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+                struct RawVisitor;
+
+                impl<'de> Visitor<'de> for RawVisitor {
+                    type Value = Raw;
+
+                    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                        f.write_str("raw bytes")
+                    }
+
+                    fn visit_bytes<E: de::Error>(self, data: &[u8]) -> Result<Raw, E> {
+                        Ok(Raw(data.to_vec()))
+                    }
+                }
+
+                de.deserialize_bytes(RawVisitor)
+            }
+        }
+
+        let mut bytes = Bytes::from_static(b"abc");
+        let value: Raw = from_bytes(&mut bytes).unwrap();
+        assert_eq!(value.0, b"abc");
+        assert!(bytes.is_empty());
     }
 }

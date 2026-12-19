@@ -118,7 +118,9 @@ impl ClientConnection {
         })
     }
     pub async fn send<T: Body>(&mut self, body: T) -> Result<(), Error> {
-        let body = body.to_bytes().unwrap();
+        let body = body
+            .to_bytes()
+            .map_err(|err| Error::new(ErrorKind::InvalidInput, err))?;
         let cid = T::command().cid();
         let len = Message::HEADER_LEN + body.len() as u32;
         self.seq = Message::next_sequence(self.seq, cid, len);
@@ -156,6 +158,14 @@ impl ClientConnection {
     }
     pub async fn send_then_wait<T: Body, R: Body>(&mut self, body: T) -> Result<R, Error> {
         let mut message = self.send_then_wait_raw(body).await?;
+        if message.code != 0 {
+            return Err(Error::other(format!(
+                "server rejected command {} ({}): {}",
+                message.cid,
+                message.code,
+                message.error_msg()
+            )));
+        }
         R::from_bytes(&mut message.body).map_err(|e| Error::new(ErrorKind::Other, e))
     }
 }

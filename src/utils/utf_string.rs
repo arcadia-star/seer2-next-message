@@ -38,7 +38,10 @@ impl<'de> Deserialize<'de> for UTFString {
         D: Deserializer<'de>,
     {
         let data = Vec::<u8>::deserialize(deserializer)?;
-        Ok(Self::new(&data.null_terminated_string()))
+        let data = data.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&data);
+        Ok(Self {
+            data: data.null_terminated_string(),
+        })
     }
 }
 impl UTFString {

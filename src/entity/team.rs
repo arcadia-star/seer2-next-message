@@ -15,4 +15,19 @@ cmd_object! {
         t1: i32,
     }
 }
-cmd_object! {}
+cmd_object! {
+    TeamMemberList {
+        Client {}
+        Server {
+            capacity: u32,
+            member_ids: Vec<u32>,
+        }
+    }
+    MascotStatus {
+        Client {}
+        Server {
+            blood: u32,
+            status: u32,
+        }
+    }
+}

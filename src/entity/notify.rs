@@ -62,12 +62,20 @@ cmd_object! {
     }
     NotifyPetDelete {
         Server {
-            pids: Vec<i32>,
+            pids: Vec<u32>,
         }
     }
     NotifyUserMail {
         Server {
             mail: UserMailInfo,
+        }
+    }
+    NotifySysMsg {
+        Server {
+            receive_id: u32,
+            npc_type: u32,
+            msg_time: u32,
+            msg: UTFString,
         }
     }
 }

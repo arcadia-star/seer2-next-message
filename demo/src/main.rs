@@ -145,6 +145,7 @@ async fn may_record_proxy(msg: &mut Message) {
             rsp.servers[0].port = CONFIG.port;
             if let Ok(bytes) = rsp.to_bytes() {
                 msg.body = bytes;
+                msg.update_len();
             }
         }
     }

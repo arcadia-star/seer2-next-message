@@ -383,9 +383,46 @@ commands! {
     __TEAM_CANCEL_1568(1568, "战队---撤销副队长"),
     __TEAM_SAVEMSG_1570(1570, "更新入队须知"),
     __TEAM_Reject_1571(1571, "战队---拒绝加入战队"),
+    CustomReloadConfig(7000, "重新加载战斗效果配置"),
+    CustomFightMonsters(7001, "自定义100级精灵对战"),
+    FightExtraHpNotify(7101, "战斗额外伤害及体力变化通知"),
+    FightStateSyncNotify(7102, "战斗精灵状态及印记全量同步"),
     __SERVER_MESSAGE_8000(8000, "Server message"),
 }
 impl Command {
+    #[allow(non_upper_case_globals)]
+    pub const UserMailDelete: Self = Self::__DELETE_MAIL_ON_SERVER;
+    #[allow(non_upper_case_globals)]
+    pub const TeamMemberList: Self = Self::__TEAM_MEMBER_LIST_1089;
+    #[allow(non_upper_case_globals)]
+    pub const UserDayLimitRange: Self = Self::__GET_RANGE_DAY_LIMIT_1209;
+    #[allow(non_upper_case_globals)]
+    pub const UserKingBattleLineup: Self = Self::__CLI_GET_USER_KING_BATTLE_LINEUP_1565;
+    #[allow(non_upper_case_globals)]
+    pub const MascotStatus: Self = Self::__CLI_GET_MASCOT_BLOOD_AND_STATE_1566;
+    #[allow(non_upper_case_globals)]
+    pub const PetDoorFight: Self = Self::__PET_DOOR_FIGHT;
+    #[allow(non_upper_case_globals)]
+    pub const PetDoorOut: Self = Self::__PET_DOOR_OUT;
+    #[allow(non_upper_case_globals)]
+    pub const NotifySysMsg: Self = Self::__NOTIFY_SYS_MSG;
+    #[allow(non_upper_case_globals)]
+    pub const DoorFightMatchCancel: Self = Self::__DOOR_FIGHT_MATCH_CANCEL_1080;
+    #[allow(non_upper_case_globals)]
+    pub const DoorFightMatchEnd: Self = Self::__DOOR_FIGHT_MATCH_END_1082;
+    #[allow(non_upper_case_globals)]
+    pub const FightRingInfo: Self = Self::__FIGHT_RING_INFO_1104;
+    #[allow(non_upper_case_globals)]
+    pub const NoticePvpCope: Self = Self::__NOTICE_PVP_COPE_1107;
+    #[allow(non_upper_case_globals)]
+    pub const CancelNotice: Self = Self::__CANCEL_NOTICE_1109;
+    #[allow(non_upper_case_globals)]
+    pub const SystemPetFight: Self = Self::__SYSTEM_PET_FIGHT_1218;
+    #[allow(non_upper_case_globals)]
+    pub const CliFightMonSelectMon: Self = Self::__CLI_FIGHT_MON_SELECT_MON_1251;
+    #[allow(non_upper_case_globals)]
+    pub const ServerMessage: Self = Self::__SERVER_MESSAGE_8000;
+
     pub(crate) const fn has_encrypt(cid: u16) -> bool {
         cid >= Command::UserLoginOnline.cid() || cid < Command::LoginGetVerifyCode.cid()
     }

@@ -3,13 +3,10 @@ pub trait NullTerminatedStr {
 }
 impl NullTerminatedStr for [u8] {
     fn null_terminated_string(&self) -> String {
-        let mut v = vec![];
-        for x in self {
-            if *x == 0 {
-                break;
-            }
-            v.push(*x);
-        }
-        String::from_utf8_lossy(&v).to_string()
+        let end = self
+            .iter()
+            .position(|&byte| byte == 0)
+            .unwrap_or(self.len());
+        String::from_utf8_lossy(&self[..end]).into_owned()
     }
 }
