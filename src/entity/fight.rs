@@ -96,31 +96,6 @@ cmd_object! {
         item: u32,
         count: u32,
     }
-    struct FightExtraHpEntry {
-        uid: i32,
-        pid: i32,
-        change_hp: i32,
-        hp: i32,
-        hp_max: i32,
-        kind: u8,
-        source_buff_id: i32,
-        label: UTFString,
-    }
-    struct FightPetStateSync {
-        uid: i32,
-        pid: i32,
-        position: u8,
-        hp: i32,
-        hp_max: i32,
-        anger: i16,
-        alive: u8,
-        atk: u8,
-        def: u8,
-        spk: u8,
-        spf: u8,
-        spd: u8,
-        buffs: Vec<FightBuffInfo>,
-    }
 }
 
 cmd_object! {
@@ -424,19 +399,11 @@ cmd_object! {
         }
         Server {}
     }
-    FightExtraHpNotify {
+    FightFrameBatchNotify {
         Server {
-            phase: u8,
-            notify_index: i32,
-            entries: Vec<FightExtraHpEntry>,
-        }
-    }
-    FightStateSyncNotify {
-        Server {
-            reason: u8,
-            round: u8,
-            weather: u8,
-            pets: Vec<FightPetStateSync>,
+            seq: u32,
+            encoding: u8,
+            payload: Vec<u8>,
         }
     }
 

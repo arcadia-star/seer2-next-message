@@ -253,58 +253,19 @@ mod tests {
         let parsed = NoticePvpCopeRsp::from_bytes(&mut raw).unwrap();
         assert_eq!((parsed.inviter_uid, parsed.typ, parsed.mode), (10086, 1, 106));
 
-        let extra_hp = FightExtraHpNotifyRsp {
-            phase: 1,
-            notify_index: 3,
-            entries: vec![FightExtraHpEntry {
-                uid: 10086,
-                pid: 1,
-                change_hp: -50,
-                hp: 250,
-                hp_max: 300,
-                kind: 2,
-                source_buff_id: 0,
-                label: UTFString::new("固定伤害"),
-            }],
+        let batch = FightFrameBatchNotifyRsp {
+            seq: 7,
+            encoding: 1,
+            payload: vec![0x78, 0x9c, 0xab, 0xae, 0x05, 0x00, 0x01, 0x75, 0x00, 0xf9],
         };
-        let mut raw = extra_hp.to_bytes().unwrap();
-        let parsed = FightExtraHpNotifyRsp::from_bytes(&mut raw).unwrap();
-        assert_eq!(parsed.phase, 1);
-        assert_eq!(parsed.notify_index, 3);
-        assert_eq!(parsed.entries.len(), 1);
-        assert_eq!(parsed.entries[0].change_hp, -50);
-        assert_eq!(parsed.entries[0].label.as_str(), "固定伤害");
-
-        let state_sync = FightStateSyncNotifyRsp {
-            reason: 3,
-            round: 2,
-            weather: 0,
-            pets: vec![FightPetStateSync {
-                uid: 10086,
-                pid: 1,
-                position: 1,
-                hp: 250,
-                hp_max: 300,
-                anger: 35,
-                alive: 1,
-                atk: 7,
-                def: 6,
-                spk: 6,
-                spf: 6,
-                spd: 8,
-                buffs: vec![FightBuffInfo {
-                    buff: 101,
-                    round: 1_000_000_000,
-                    dummy0: 2,
-                    dummy1: 0,
-                    dummy2: 2,
-                }],
-            }],
-        };
-        let mut raw = state_sync.to_bytes().unwrap();
-        let parsed = FightStateSyncNotifyRsp::from_bytes(&mut raw).unwrap();
-        assert_eq!((parsed.reason, parsed.round, parsed.pets.len()), (3, 2, 1));
-        assert_eq!(parsed.pets[0].buffs[0].round, 1_000_000_000);
-        assert_eq!(parsed.pets[0].buffs[0].dummy2, 2);
+        let mut raw = batch.to_bytes().unwrap();
+        assert_eq!(raw.len(), 4 + 1 + 4 + 10);
+        assert_eq!(&raw[0..4], &7u32.to_le_bytes());
+        assert_eq!(raw[4], 1u8);
+        assert_eq!(&raw[5..9], &10u32.to_le_bytes());
+        let parsed = FightFrameBatchNotifyRsp::from_bytes(&mut raw).unwrap();
+        assert_eq!(parsed.seq, 7);
+        assert_eq!(parsed.encoding, 1);
+        assert_eq!(parsed.payload.len(), 10);
     }
 }

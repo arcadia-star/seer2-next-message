@@ -385,8 +385,7 @@ commands! {
     __TEAM_Reject_1571(1571, "战队---拒绝加入战队"),
     CustomReloadConfig(7000, "重新加载战斗效果配置"),
     CustomFightMonsters(7001, "自定义100级精灵对战"),
-    FightExtraHpNotify(7101, "战斗额外伤害及体力变化通知"),
-    FightStateSyncNotify(7102, "战斗精灵状态及印记全量同步"),
+    FightFrameBatchNotify(7101, "战斗帧协议批量推送"),
     __SERVER_MESSAGE_8000(8000, "Server message"),
 }
 impl Command {
