@@ -385,6 +385,7 @@ commands! {
     __TEAM_Reject_1571(1571, "战队---拒绝加入战队"),
     CustomReloadConfig(7000, "重新加载战斗效果配置"),
     CustomFightMonsters(7001, "自定义100级精灵对战"),
+    FightProtocolModeNotify(7100, "战斗协议模式通知"),
     FightFrameBatchNotify(7101, "战斗帧协议批量推送"),
     __SERVER_MESSAGE_8000(8000, "Server message"),
 }

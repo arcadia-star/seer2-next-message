@@ -253,6 +253,12 @@ mod tests {
         let parsed = NoticePvpCopeRsp::from_bytes(&mut raw).unwrap();
         assert_eq!((parsed.inviter_uid, parsed.typ, parsed.mode), (10086, 1, 106));
 
+        let proto_mode = FightProtocolModeNotifyRsp { mode: 1 };
+        let mut raw = proto_mode.to_bytes().unwrap();
+        assert_eq!(raw.as_ref(), &[1u8]);
+        let parsed = FightProtocolModeNotifyRsp::from_bytes(&mut raw).unwrap();
+        assert_eq!(parsed.mode, 1);
+
         let batch = FightFrameBatchNotifyRsp {
             seq: 7,
             encoding: 1,
@@ -267,5 +273,79 @@ mod tests {
         assert_eq!(parsed.seq, 7);
         assert_eq!(parsed.encoding, 1);
         assert_eq!(parsed.payload.len(), 10);
+    }
+
+    #[test]
+    fn spt_boss_and_shoot_wire_layouts_match_as3() {
+        // 1046 FightBossReq: single battle with 卡尼娅 un-destroyed pillars [0, 2, 4]
+        let mut wire = Vec::new();
+        wire.extend_from_slice(&127u32.to_le_bytes()); // boss_id
+        wire.extend_from_slice(&3u32.to_le_bytes()); // params.len
+        for p in [0u32, 2, 4] {
+            wire.extend_from_slice(&p.to_le_bytes());
+        }
+        wire.push(1u8); // singlePetFight = true -> 1
+        wire.extend_from_slice(&0u32.to_le_bytes()); // pids.len = 0
+        let mut bytes = Bytes::from(wire.clone());
+        let parsed = FightBossReq::from_bytes(&mut bytes).unwrap();
+        assert_eq!(parsed.boss_id, 127);
+        assert_eq!(parsed.data, vec![0, 2, 4]);
+        assert_eq!(parsed.single, 1);
+        assert!(parsed.pids.is_empty());
+        assert_eq!(parsed.to_bytes().unwrap().as_ref(), wire.as_slice());
+
+        // 1046 FightBossReq: binary/double battle (菲亚斯 157, 2 selected pets)
+        let binary_req = FightBossReq {
+            boss_id: 157,
+            data: vec![],
+            single: 2,
+            pids: vec![1, 4],
+        };
+        let mut raw = binary_req.to_bytes().unwrap();
+        let parsed = FightBossReq::from_bytes(&mut raw).unwrap();
+        assert_eq!(parsed.boss_id, 157);
+        assert!(parsed.data.is_empty());
+        assert_eq!(parsed.single, 2);
+        assert_eq!(parsed.pids, vec![1, 4]);
+
+        // 1059 PetGetSptInfoRsp
+        let spt_rsp = PetGetSptInfoRsp {
+            spt: vec![
+                PetSptInfo { spt: 17, status: 1 },
+                PetSptInfo { spt: 157, status: 11 },
+            ],
+        };
+        let mut raw = spt_rsp.to_bytes().unwrap();
+        assert_eq!(raw.len(), 4 + 2 * (4 + 1));
+        let parsed = PetGetSptInfoRsp::from_bytes(&mut raw).unwrap();
+        assert_eq!(parsed.spt.len(), 2);
+        assert_eq!((parsed.spt[0].spt, parsed.spt[0].status), (17, 1));
+        assert_eq!((parsed.spt[1].spt, parsed.spt[1].status), (157, 11));
+
+        // 1075 UserShootReq & UserShootRsp
+        let shoot_req = UserShootReq {
+            event: 0,
+            shot: 3,
+            x: 420,
+            y: 310,
+        };
+        let mut raw = shoot_req.to_bytes().unwrap();
+        let parsed = UserShootReq::from_bytes(&mut raw).unwrap();
+        assert_eq!((parsed.event, parsed.shot, parsed.x, parsed.y), (0, 3, 420, 310));
+
+        let shoot_rsp = UserShootRsp {
+            uid: 10086,
+            event: 0,
+            shot: 3,
+            x: 420,
+            y: 310,
+        };
+        let mut raw = shoot_rsp.to_bytes().unwrap();
+        assert_eq!(raw.len(), 20);
+        let parsed = UserShootRsp::from_bytes(&mut raw).unwrap();
+        assert_eq!(
+            (parsed.uid, parsed.event, parsed.shot, parsed.x, parsed.y),
+            (10086, 0, 3, 420, 310)
+        );
     }
 }

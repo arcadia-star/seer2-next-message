@@ -399,6 +399,11 @@ cmd_object! {
         }
         Server {}
     }
+    FightProtocolModeNotify {
+        Server {
+            mode: u8,
+        }
+    }
     FightFrameBatchNotify {
         Server {
             seq: u32,
